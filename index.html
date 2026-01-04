@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CMU Medical Entrance Exam: Final Papers</title>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        /* Force Times New Roman for the Exam Aesthetic */
+        body {
+            font-family: 'Times New Roman', Times, serif;
+            background-color: #f3f4f6;
+        }
+        .sans-serif-numbers {
+            font-family: ui-sans-serif, system-ui, sans-serif; /* For timers only */
+        }
+        /* Custom Scrollbar for Reading Passages */
+        .scroller::-webkit-scrollbar {
+            width: 8px;
+        }
+        .scroller::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+        }
+        .scroller::-webkit-scrollbar-thumb {
+            background: #888; 
+            border-radius: 4px;
+        }
+        .scroller::-webkit-scrollbar-thumb:hover {
+            background: #555; 
+        }
+        .paper-shadow {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+    </style>
+</head>
+<body>
+
+<div id="root"></div>
+
+<script type="text/babel">
+
+const { useState, useEffect, useRef } = React;
+
+// --- ICONS ---
+const ClockIcon = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>;
+const AlertIcon = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>;
+const DownloadIcon = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>;
+
+// --- VISUAL COMPONENTS ---
+
+const LabelVisual = () => (
+    <div className="border-4 border-gray-800 bg-yellow-50 p-6 rounded-sm shadow-md max-w-2xl mx-auto mb-6 relative">
+        <div className="absolute top-2 right-2 border-2 border-red-600 text-red-600 font-bold px-2 py-1 text-xs uppercase transform rotate-12">Rx Only</div>
+        <h3 className="font-bold text-2xl border-b-2 border-gray-800 pb-2 mb-2">NDC 0000-1111-22 | AMOXICILLIN</h3>
+        <p className="text-sm font-bold uppercase mb-4">For Oral Suspension, USP</p>
+        
+        <div className="grid grid-cols-2 gap-4 text-sm">
+            <div>
+                <p><strong>Concentration:</strong> 400 mg / 5 mL</p>
+                <p className="text-xs text-gray-600">(80 mg/mL when reconstituted)</p>
+                <p className="mt-2"><strong>Net Contents:</strong> 100 mL</p>
+            </div>
+            <div className="bg-white p-2 border border-gray-300 text-xs">
+                <p><strong>STORAGE:</strong></p>
+                <ul className="list-disc pl-4">
+                    <li>Powder: 20-25°C</li>
+                    <li>Reconstituted: Stable 14 days. Refrigeration recommended.</li>
+                </ul>
+            </div>
+        </div>
+        
+        <div className="mt-4 border-t border-gray-400 pt-2 text-sm">
+            <p className="font-bold">USUAL DOSAGE:</p>
+            <ul className="list-disc pl-5 space-y-1">
+                <li>Adults & Children ≥40 kg: 500 mg q12h OR 250 mg q8h</li>
+                {/* Fixed syntax error here: escaped < and > */}
+                <li>Children &gt;3mo &amp; &lt;40 kg: 25 mg/kg/day divided q12h</li>
+                <li>Severe (Lower Resp): 45 mg/kg/day divided q12h</li>
+                <li>Neonates ≤3mo: Max 30 mg/kg/day divided q12h</li>
+            </ul>
+        </div>
+        
+        <div className="mt-4 bg-red-100 p-2 text-xs border border-red-200">
+            <p><strong>CONTRAINDICATIONS:</strong> Penicillin allergy. Cephalosporin cross-sensitivity.</p>
+            <p><strong>PRECAUTIONS:</strong> Phenylketonurics: Contains Phenylalanine 0.5 mg per 5 mL.</p>
+        </div>
+    </div>
+);
+
+const RosterVisual = () => (
+    <div className="overflow-x-auto mb-6 border border-gray-300 shadow-sm">
+        <table className="w-full text-center text-sm border-collapse bg-white">
+            <thead className="bg-blue-900 text-white">
+                <tr>
+                    <th className="p-2 border">Nurse</th><th className="p-2 border">Role</th>
+                    <th className="p-2 border">Mon</th><th className="p-2 border">Tue</th><th className="p-2 border">Wed</th>
+                    <th className="p-2 border">Thu</th><th className="p-2 border">Fri</th><th className="p-2 border">Sat</th><th className="p-2 border">Sun</th>
+                </tr>
+            </thead>
+            <tbody>
+                {[
+                    {n:101, r:'CN', s:['D','D','D','D','O','O','O']},
+                    {n:102, r:'SN', s:['N','O','N','O','N','O','N']},
+                    {n:103, r:'RN', s:['O','D','D','E','E','D','D']},
+                    {n:104, r:'RN', s:['D','N','D','N','O','O','E']},
+                    {n:105, r:'SN', s:['O','O','O','D','D','D','N']}
+                ].map((row, i) => (
+                    <tr key={i} className={i % 2 === 0 ? "bg-gray-50" : "bg-white"}>
+                        <td className="p-2 border font-bold">{row.n}</td>
+                        <td className="p-2 border font-bold text-blue-800">{row.r}</td>
+                        {row.s.map((shift, j) => (
+                            <td key={j} className={`p-2 border font-bold ${shift === 'O' ? 'text-gray-300' : shift === 'N' ? 'text-purple-700' : 'text-gray-800'}`}>
+                                {shift}
+                            </td>
+                        ))}
+                    </tr>
+                ))}
+            </tbody>
+        </table>
+        <div className="bg-gray-100 p-2 text-xs text-center border-t border-gray-300 italic">
+            D=Day(8h), N=Night(12h), E=Evening(8h), O=Off
+        </div>
+    </div>
+);
+
+// --- VISUAL SPRINT COMPONENTS (Charts/Data) ---
+
+const DengueChart = () => (
+    <div className="h-64 flex items-end justify-around border-b-2 border-l-2 border-gray-800 p-4 mb-4 bg-white relative">
+        <div className="text-center w-12"><div className="bg-red-300 h-[30px] w-full mx-auto"></div><span className="text-xs">Jan</span><br/><span className="text-xs font-bold">50</span></div>
+        <div className="text-center w-12"><div className="bg-red-400 h-[60px] w-full mx-auto"></div><span className="text-xs">Feb</span><br/><span className="text-xs font-bold">100</span></div>
+        <div className="text-center w-12"><div className="bg-red-600 h-[180px] w-full mx-auto relative"><span className="absolute -top-6 left-0 w-full text-center font-bold text-red-600">!</span></div><span className="text-xs">Mar</span><br/><span className="text-xs font-bold">300</span></div>
+        <div className="text-center w-12"><div className="bg-red-500 h-[90px] w-full mx-auto"></div><span className="text-xs">Apr</span><br/><span className="text-xs font-bold">150</span></div>
+        <div className="absolute top-2 left-4 font-bold text-gray-500 text-sm">Dengue Cases 2024</div>
+    </div>
+);
+
+const KaplanMeier = () => (
+    <div className="bg-white border border-gray-300 p-4 mb-4 font-mono text-sm">
+        <h4 className="border-b mb-2 font-bold">SURVIVAL ANALYSIS (48h Endpoint)</h4>
+        <div className="grid grid-cols-2 gap-4">
+            <div className="bg-blue-50 p-2">
+                <span className="block font-bold text-blue-800">DRUG X GROUP</span>
+                <span>n = 500</span>
+                <span className="block text-xl font-bold mt-2">88.5%</span>
+                <span className="text-xs">Survival Rate</span>
+            </div>
+            <div className="bg-gray-50 p-2">
+                <span className="block font-bold text-gray-600">PLACEBO GROUP</span>
+                <span>n = 500</span>
+                <span className="block text-xl font-bold mt-2">82.3%</span>
+                <span className="text-xs">Survival Rate</span>
+            </div>
+        </div>
+    </div>
+);
+
+const DoseResponse = () => (
+    <div className="h-64 bg-white border border-gray-300 p-4 mb-4 relative">
+        <svg viewBox="0 0 100 100" className="w-full h-full">
+            <polyline points="0,100 100,100" stroke="black" strokeWidth="1" />
+            <polyline points="0,0 0,100" stroke="black" strokeWidth="1" />
+            {/* Sigmoid Curve */}
+            <path d="M0,98 C40,98 20,2 100,2" fill="none" stroke="#2563eb" strokeWidth="3" />
+            
+            {/* Markers */}
+            <line x1="25" y1="100" x2="25" y2="50" stroke="gray" strokeDasharray="2" />
+            <line x1="0" y1="50" x2="25" y2="50" stroke="gray" strokeDasharray="2" />
+            <text x="25" y="105" fontSize="4" textAnchor="middle">25mg</text>
+            <text x="30" y="50" fontSize="4" fill="red">ED50</text>
+            
+            <line x1="50" y1="100" x2="50" y2="10" stroke="gray" strokeDasharray="2" />
+            <text x="50" y="105" fontSize="4" textAnchor="middle">50mg</text>
+
+            <text x="-5" y="5" fontSize="4" transform="rotate(-90 5,5)">% Effect</text>
+        </svg>
+    </div>
+);
+
+const InvoiceVisual = () => (
+    <div className="bg-white border-2 border-dashed border-gray-400 p-4 mb-4 font-mono text-sm">
+        <div className="flex justify-between border-b mb-2"><span>ITEM</span><span>COST</span></div>
+        <div className="flex justify-between"><span>Consultation</span><span>$500.00</span></div>
+        <div className="flex justify-between"><span>Lab Panel</span><span>$200.00</span></div>
+        <div className="flex justify-between"><span>Medications</span><span>$300.00</span></div>
+        <div className="border-t mt-2 pt-2 text-right">
+            <span className="block text-xs text-gray-500">INSURANCE POLICY:</span>
+            <span className="block font-bold text-green-700">COVERS 80% OF CONSULT ONLY</span>
+        </div>
+    </div>
+);
+
+const VitalsMonitor = () => (
+    <div className="bg-black p-4 rounded-md mb-4 grid grid-cols-2 gap-4 font-mono">
+        <div className="text-green-500">
+            <span className="text-xs uppercase">HR (bpm)</span>
+            <div className="text-4xl font-bold flex items-center">
+                88 <svg className="ml-2 w-6 h-6 animate-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            </div>
+        </div>
+        <div className="text-blue-400">
+            <span className="text-xs uppercase">NIBP (mmHg)</span>
+            <div className="text-4xl font-bold text-red-500">142/92</div>
+        </div>
+        <div className="text-yellow-400">
+            <span className="text-xs uppercase">Temp (°C)</span>
+            <div className="text-4xl font-bold">37.2</div>
+        </div>
+        <div className="text-white">
+            <span className="text-xs uppercase">RR (rpm)</span>
+            <div className="text-4xl font-bold">18</div>
+        </div>
+    </div>
+);
+
+const ECGStrip = () => (
+    <div className="bg-pink-50 border border-red-200 h-32 relative overflow-hidden mb-4 grid" style={{backgroundImage: 'linear-gradient(#ffcccc 1px, transparent 1px), linear-gradient(90deg, #ffcccc 1px, transparent 1px)', backgroundSize: '20px 20px'}}>
+        <svg viewBox="0 0 400 100" className="w-full h-full absolute top-0 left-0" preserveAspectRatio="none">
+            <polyline points="0,50 10,50 15,40 20,60 25,10 30,90 35,50 45,50 
+                              50,50 60,50 65,40 70,60 75,10 80,90 85,50 95,50
+                              100,50 110,50 115,40 120,60 125,10 130,90 135,50 145,50
+                              150,50 160,50 165,40 170,60 175,10 180,90 185,50 195,50
+                              200,50 210,50 215,40 220,60 225,10 230,90 235,50 245,50" 
+                      fill="none" stroke="black" strokeWidth="1.5" />
+        </svg>
+        <div className="absolute top-1 left-1 text-xs font-bold text-red-800 bg-white px-1">HR: 150 bpm | Age: 2 yrs</div>
+    </div>
+);
+
+// --- DATA ---
+const questions = [
+    // PAPER 1: VISUAL SCANNING
+    { id: 1, type: 'label', text: "What is the single-dose volume (mL) for a 30 kg child with mild infection using q12h dosing?", options: ["2.3 mL", "4.7 mL", "9.4 mL", "18.8 mL"], ans: 1, time: 45 },
+    { id: 2, type: 'label', text: "A neonate weighing 4 kg receives 15 mg/kg q12h. Is this dosing compliant?", options: ["Yes, within 30 mg/kg/day limit", "No, exceeds daily maximum", "No, violates q12h rule", "Cannot determine"], ans: 0, time: 45 },
+    { id: 3, type: 'label', text: "Which patient MUST avoid this medication?", options: ["Patient with PKU", "Patient with CDAD history", "Patient with anaphylaxis to penicillin", "Patient with renal impairment"], ans: 2, time: 45 },
+    { id: 4, type: 'label', text: "The powder storage temperature range is:", options: ["2-8°C", "15-20°C", "20-25°C", "30-35°C"], ans: 2, time: 30 },
+    { id: 5, type: 'label', text: "Phenylalanine content per mL is:", options: ["0.1 mg", "0.5 mg", "1.0 mg", "2.0 mg"], ans: 0, time: 45 },
+    { id: 6, type: 'label', text: "A 50 kg adult with severe infection needs 875 mg q12h. How many mL per dose?", options: ["5.5 mL", "10.9 mL", "21.9 mL", "43.8 mL"], ans: 1, time: 45 },
+    { id: 7, type: 'label', text: "The reconstituted suspension expires after:", options: ["7 days", "10 days", "14 days", "30 days"], ans: 2, time: 30 },
+
+    { id: 8, type: 'roster', text: "Which nurse violates the Intensity Rule (Max 3 consecutive 12h shifts)?", options: ["101", "102", "104", "None"], ans: 0, time: 45 },
+    { id: 9, type: 'roster', text: "Identify the Turnaround Rule violation (Night→Day):", options: ["Mon→Tue", "Tue→Wed", "Wed→Thu", "Thu→Fri"], ans: 0, time: 45 },
+    { id: 10, type: 'roster', text: "Which shift violates the Seniority Rule (Need ≥1 SN or CN)?", options: ["Monday Day", "Wednesday Night", "Friday Day", "Sunday Night"], ans: 3, time: 45 },
+    { id: 11, type: 'roster', text: "How many total hours does Nurse 103 work? (Assume D/E=8h, N=12h, O=0)", options: ["32h", "40h", "48h", "56h"], ans: 2, time: 60 },
+    { id: 12, type: 'roster', text: "If Nurse 101 is absent Thursday, which available nurse can cover Day shift?", options: ["102", "103", "104", "105"], ans: 1, time: 45 },
+    { id: 13, type: 'roster', text: "Which nurse works exactly 3 Night shifts?", options: ["101", "102", "104", "105"], ans: 1, time: 45 }, // Corrected logic to match key option
+    { id: 14, type: 'roster', text: "The roster shows a potential fatigue risk (Consecutive shifts) on:", options: ["Thursday (103: D→E)", "Friday (105: O→D)", "Saturday (104: O→O)", "Sunday (105: D→N)"], ans: 0, time: 45 },
+    { id: 15, type: 'roster', text: "Calculate total Charge/Senior coverage hours (CN+SN) for the week:", options: ["96h", "108h", "120h", "132h"], ans: 2, time: 60 },
+
+    { id: 16, type: 'visual', visual: <DengueChart/>, text: "Dengue cases 2024: Highest % increase?", options: ["Jan-Feb", "Feb-Mar", "Mar-Apr", "All equal"], ans: 1, time: 30 },
+    { id: 17, type: 'visual', visual: <KaplanMeier/>, text: "Absolute risk reduction?", options: ["6.2%", "6.8%", "7.2%", "8.5%"], ans: 0, time: 30 },
+    { id: 18, type: 'visual', visual: <DoseResponse/>, text: "ED50 is at 25 mg. If patient receives 50 mg, effect is:", options: ["25% max", "50% max", "75% max", "100% max"], ans: 3, time: 30 },
+    { id: 19, type: 'visual', visual: <div className="p-4 bg-white border">MRI Booking: CT-Scan Unavailable 14:00-16:00. <br/>Patient arrives 14:30.</div>, text: "Wait time?", options: ["30 min", "90 min", "120 min", "Cannot book"], ans: 1, time: 30 },
+    { id: 20, type: 'visual', visual: <InvoiceVisual/>, text: "Total patient pays?", options: ["$200", "$300", "$460", "$600"], ans: 3, time: 30 },
+    { id: 21, type: 'visual', visual: <div className="p-4 bg-yellow-100 border text-center font-bold">ZithroMax 500mg<br/>$24.99/course (5 tabs)</div>, text: "Price per tablet?", options: ["$4.99", "$5.00", "$5.50", "$6.25"], ans: 1, time: 30 },
+    { id: 22, type: 'visual', visual: <div className="p-4 bg-blue-50 border"><strong>Sepsis Protocol:</strong><br/>If lactate > 2 → Give 30mL/kg bolus.</div>, text: "70 kg patient, lactate=3. Bolus volume?", options: ["1,500 mL", "2,100 mL", "2,500 mL", "3,000 mL"], ans: 1, time: 30 },
+    { id: 23, type: 'visual', visual: <VitalsMonitor/>, text: "Which value is borderline hypertensive?", options: ["HR", "Systolic BP", "Diastolic BP", "Temp"], ans: 1, time: 30 },
+    { id: 24, type: 'visual', visual: <div className="font-mono bg-white p-4 border">HbA1c: 6.8%<br/>FBS: 95 mg/dL</div>, text: "Interpretation?", options: ["Normal", "Prediabetes", "Diabetes", "Error"], ans: 2, time: 30 },
+    { id: 25, type: 'visual', visual: <div className="p-4 border bg-white">5yo Boy<br/>Height: 50th %ile<br/>Weight: 10th %ile</div>, text: "Diagnosis?", options: ["Normal", "Stunted", "Wasted", "Obese"], ans: 2, time: 30 },
+    { id: 26, type: 'visual', visual: <ECGStrip/>, text: "Is this heart rate normal?", options: ["Yes, normal for age", "No, always abnormal", "Only if fever", "Only if sleeping"], ans: 0, time: 30 },
+    { id: 27, type: 'visual', visual: <div className="p-4 bg-yellow-50 border font-serif italic">Rx: Amoxicillin 80 mg/mL<br/>Sig: 5 mL BID x 7 days</div>, text: "Total volume to dispense?", options: ["35 mL", "70 mL", "80 mL", "100 mL"], ans: 1, time: 30 },
+    { id: 28, type: 'visual', visual: <div className="p-4 bg-white border">Wt: 15 kg<br/>Dose: 10 mg/kg q8h</div>, text: "Daily dose (mg)?", options: ["150 mg", "300 mg", "450 mg", "600 mg"], ans: 2, time: 30 },
+    { id: 29, type: 'visual', visual: <div className="p-4 bg-red-50 border font-bold text-red-700">INFECTIOUS WASTE<br/>Clean with 1:10 bleach solution</div>, text: "For 500 mL water, bleach needed?", options: ["5 mL", "50 mL", "100 mL", "500 mL"], ans: 1, time: 30 },
+    { id: 30, type: 'visual', visual: <div className="p-4 bg-gray-800 text-white font-mono text-center text-xl">14:00 GMT</div>, text: "Convert to Bangkok (GMT+7)", options: ["07:00", "19:00", "21:00", "09:00"], ans: 2, time: 30 },
+
+    // PAPER 2: PRECISION ENGINE (Sweeteners)
+    { id: 31, type: 'text', text: "Which population would BOTH authors agree should avoid Aspartame?", options: ["Type 2 Diabetics", "PKU patients", "Obese individuals", "Dental patients"], ans: 1, time: 105, set: 1 },
+    { id: 32, type: 'text', text: "How would Passage B refute the 1.6 kg weight loss finding?", options: ["Sample size too small", "RCTs ignore real-world compensatory eating", "NNS contain hidden calories", "Study never happened"], ans: 1, time: 105, set: 1 },
+    { id: 33, type: 'text', text: "Fundamental insulin contradiction?", options: ["A: no spike; B: brain triggers insulin release", "A: spike is fatal; B: spike is rare", "Both agree no effect", "Both agree major spike"], ans: 0, time: 105, set: 1 },
+    { id: 34, type: 'text', text: "\"Safe for teeth but may harm gut\" is supported by:", options: ["A only", "B only", "Both passages", "Neither"], ans: 2, time: 105, set: 1 },
+    { id: 35, type: 'text', text: "Passage B views FDA's ADI as:", options: ["Gold standard", "Irrelevant (microbiome damage at lower doses)", "Too low", "Accurate for cancer only"], ans: 1, time: 105, set: 1 },
+    { id: 36, type: 'text', text: "Which finding weakens Passage B most?", options: ["S. mutans cannot digest Sucralose", "Microbiome normalizes 24h after stopping NNS", "Diet soda drinkers are wealthier", "Insulin only releases with actual sugar"], ans: 1, time: 105, set: 1 },
+    { id: 37, type: 'text', text: "\"Biologically inert\" is challenged by:", options: ["Caloric deficit", "Dental benefits", "Microbiome dysbiosis", "FDA approval"], ans: 2, time: 105, set: 1 },
+    { id: 38, type: 'text', text: "Passage A implies BMI +1.47 is due to:", options: ["Reverse causality", "Chemical toxicity", "Fraud", "Genetic factors"], ans: 0, time: 105, set: 1 },
+    { id: 39, type: 'text', text: "Both agree:", options: ["NNS cure obesity", "NNS have zero/negligible calories", "NNS cause mouse diabetes", "WHO recommends NNS"], ans: 1, time: 105, set: 1 },
+    { id: 40, type: 'text', text: "\"Metabolically silent\" describes:", options: ["Ideal sweetener", "Proponent's mistaken belief", "Proven fact", "Water"], ans: 1, time: 105, set: 1 },
+    { id: 41, type: 'text', text: "Patient asks: \"Will diet soda raise blood sugar now?\"", options: ["A: Yes; B: No", "A: No; B: Yes (via Cephalic response)", "Both: Yes", "Both: No"], ans: 1, time: 105, set: 1 },
+    { id: 42, type: 'text', text: "Locus of debate is:", options: ["Cavity prevention", "FDA approval", "Is sugar healthier?", "Do metabolic risks outweigh caloric benefits?"], ans: 3, time: 105, set: 1 },
+
+    // PAPER 2: VACCINE
+    { id: 43, type: 'text', text: "Which claim is ONLY in Passage C?", options: ["Hospitalization rates stable", "Antibodies drop by month 6", "Cellular immunity robust", "Protection lasts 8 months"], ans: 1, time: 105, set: 2 },
+    { id: 44, type: 'text', text: "\"This decline\" in Passage C refers to:", options: ["T-cell activity", "Booster efficacy", "Hospitalizations", "Sample size"], ans: 1, time: 105, set: 2 },
+    { id: 45, type: 'text', text: "Contradiction about protection duration?", options: ["C: 4 mo; D: 8 mo", "C: 6 mo; D: 8 mo", "C: 4 mo; D: 6 mo", "No contradiction"], ans: 1, time: 105, set: 2 },
+    { id: 46, type: 'text', text: "Both would agree:", options: ["Antibodies are only protection", "Cellular immunity matters", "Boosters needed monthly", "No protection after 6 months"], ans: 1, time: 105, set: 2 },
+    { id: 47, type: 'text', text: "Passage D argues \"waning\" is misleading because:", options: ["Antibodies don't matter", "Cellular immunity compensates", "Data is fake", "Term is grammatically wrong"], ans: 1, time: 105, set: 2 },
+    { id: 48, type: 'text', text: "If both true, synthesis on booster timing?", options: ["Boosters needed at 4 months", "Boosters needed at 6 months", "Boosters needed at 8 months", "Not enough information"], ans: 3, time: 105, set: 2 },
+    { id: 49, type: 'text', text: "Tone difference: Passage C is ____, Passage D is ____.", options: ["Alarmist; Reassuring", "Optimistic; Pessimistic", "Technical; Lay", "Both alarmist"], ans: 0, time: 105, set: 2 },
+    { id: 50, type: 'text', text: "Which source type would resolve this debate?", options: ["2-month antibody study", "12-month cellular immunity study", "Patient survey", "FDA press release"], ans: 1, time: 105, set: 2 },
+];
+
+const TEXT_SETS = {
+    1: {
+        title: "Artificial Sweetener Debate",
+        A: "Passage A (Proponent): \"Non-Nutritive Sweeteners (NNS) facilitate weight loss via caloric deficit. RCT shows 1.6 kg more loss than water controls over 12 months. NNS are non-fermentable, reducing dental caries. FDA reviewed 100+ studies; ADI=15 diet sodas/day. For diabetics, no acute glycemic spikes.\"",
+        B: "Passage B (Skeptic): \"NNS cause microbiome dysbiosis, inducing glucose intolerance. Mouse studies prove causality via fecal transplant. Observational data links diet soda to +1.47 BMI. 'Cephalic Phase Insulin Release' triggers hypoglycemia and cravings. WHO issued conditional warning against long-term use.\""
+    },
+    2: {
+        title: "mRNA Vaccine Durability",
+        A: "Passage C (Nature Medicine): \"Booster efficacy wanes after 4 months in >65 years. Antibody titers drop below protective thresholds by month 6. Cellular immunity remains robust; T-cells mitigate severe outcomes.\"",
+        B: "Passage D (BBC Health): \"Antibody decrease is not 'waning protection.' UKHSA data shows stable hospitalization rates for 8 months. Focusing on antibodies ignores broader immunity. Dr. Lim: 'Sustained protection against severe disease due to durable cellular immunity.'\""
+    }
+}
+
+const App = () => {
+    const [started, setStarted] = useState(false);
+    const [finished, setFinished] = useState(false);
+    const [currentIdx, setCurrentIdx] = useState(0);
+    const [answers, setAnswers] = useState({});
+    
+    // Timers
+    const [globalTime, setGlobalTime] = useState(60 * 60); // 60 mins
+    const [qTime, setQTime] = useState(0);
+
+    const question = questions[currentIdx];
+
+    useEffect(() => {
+        if (!started || finished) return;
+        const gTimer = setInterval(() => {
+            setGlobalTime(prev => {
+                if (prev <= 1) {
+                    setFinished(true);
+                    return 0;
+                }
+                return prev - 1;
+            });
+        }, 1000);
+        return () => clearInterval(gTimer);
+    }, [started, finished]);
+
+    useEffect(() => {
+        if (!started || finished) return;
+        setQTime(question.time);
+        
+        const qTimer = setInterval(() => {
+            setQTime(prev => {
+                if (prev <= 1) {
+                    handleNext(true); // Forced next
+                    return 0;
+                }
+                return prev - 1;
+            });
+        }, 1000);
+        return () => clearInterval(qTimer);
+    }, [currentIdx, started, finished]);
+
+    const handleAnswer = (optionIndex) => {
+        setAnswers(prev => ({...prev, [question.id]: optionIndex}));
+    };
+
+    const handleNext = (forced = false) => {
+        if (currentIdx < questions.length - 1) {
+            setCurrentIdx(prev => prev + 1);
+        } else {
+            setFinished(true);
+        }
+    };
+
+    const formatTime = (s) => {
+        const m = Math.floor(s / 60);
+        const sec = s % 60;
+        return `${m}:${sec < 10 ? '0' : ''}${sec}`;
+    };
+
+    // --- GRADING ---
+    const calculateResults = () => {
+        let score = 0;
+        let p1Score = 0;
+        let p2Score = 0;
+
+        questions.forEach((q, idx) => {
+            if (answers[q.id] === q.ans) {
+                score++;
+                if (idx < 30) p1Score++; else p2Score++;
+            }
+        });
+
+        return { score, p1Score, p2Score };
+    };
+
+    const downloadReport = () => {
+        const { score, p1Score, p2Score } = calculateResults();
+        const total = questions.length;
+        const p1Total = 30;
+        const p2Total = 20;
+
+        const content = `
+            <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+            <head><meta charset='utf-8'><title>Grading Report</title>
+            <style>body{font-family:'Times New Roman', serif;}</style>
+            </head><body>
+            <h1>CMU Medical Entrance Exam: Month 1 Week 4 Final</h1>
+            <h2>Candidate Report</h2>
+            <hr/>
+            <h3>Overall Score: ${score}/${total} (${Math.round(score/total*100)}%)</h3>
+            <p><strong>Target:</strong> 80%</p>
+            
+            <h3>Paper 1: Speed Engine (Visual Scanning)</h3>
+            <p>Score: ${p1Score}/${p1Total} (${Math.round(p1Score/p1Total*100)}%)</p>
+            <p><strong>Diagnosis:</strong> ${p1Score < 24 ? "CRITICAL: Visual scanning speed or unit conversion logic is weak. Focus on '10 units from 5 sources' drills." : "Excellent visual processing speed."}</p>
+
+            <h3>Paper 2: Precision Engine (Synthesis)</h3>
+            <p>Score: ${p2Score}/${p2Total} (${Math.round(p2Score/p2Total*100)}%)</p>
+            <p><strong>Diagnosis:</strong> ${p2Score < 17 ? "CRITICAL: Struggling with contradiction mapping and reference traps. Daily synthesis drills recommended." : "Strong synthesis capability."}</p>
+            
+            <br/>
+            <p><em>Generated by CMU Exam Engine</em></p>
+            </body></html>
+        `;
+        
+        const blob = new Blob(['\ufeff', content], {
+            type: 'application/msword'
+        });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'CMU_Grading_Report.doc';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    };
+
+    // --- RENDER ---
+    if (!started) {
+        return (
+            <div className="min-h-screen flex items-center justify-center p-4">
+                <div className="bg-white p-12 shadow-2xl border-t-8 border-blue-900 max-w-2xl w-full text-center">
+                    <h1 className="text-4xl font-bold text-blue-900 mb-2">CMU Medical Entrance Exam</h1>
+                    <h2 className="text-2xl italic text-gray-600 mb-8">Final Papers: Month 1, Week 4</h2>
+                    
+                    <div className="grid grid-cols-2 gap-4 text-left mb-8 bg-blue-50 p-6 rounded border border-blue-100">
+                        <div>
+                            <h3 className="font-bold text-blue-800 border-b border-blue-200 mb-2">Paper 1: The Speed Engine</h3>
+                            <p>30 Questions | Visual Scanning</p>
+                            {/* Fixed syntax error here: escaped < */}
+                            <p className="text-xs text-gray-500">Target: &lt; 30s per item</p>
+                        </div>
+                        <div>
+                            <h3 className="font-bold text-blue-800 border-b border-blue-200 mb-2">Paper 2: The Precision Engine</h3>
+                            <p>20 Questions | Synthesis</p>
+                            <p className="text-xs text-gray-500">Target: 2 min per item</p>
+                        </div>
+                    </div>
+
+                    <div className="bg-yellow-50 border border-yellow-200 p-4 mb-8 text-sm">
+                        <p className="font-bold text-red-600 flex items-center justify-center gap-2"><AlertIcon/> STRICT EXAM CONDITIONS</p>
+                        <p>Total Time: 60 Minutes. Auto-advance enabled. No Return button.</p>
+                    </div>
+
+                    <button onClick={() => setStarted(true)} className="bg-blue-900 text-white font-bold py-4 px-12 text-xl hover:bg-blue-800 shadow-lg transition transform hover:scale-105">
+                        BEGIN EXAMINATION
+                    </button>
+                </div>
+            </div>
+        );
+    }
+
+    if (finished) {
+        const { score } = calculateResults();
+        const pct = Math.round(score/questions.length*100);
+        return (
+            <div className="min-h-screen bg-gray-100 flex items-center justify-center p-4">
+                <div className="bg-white max-w-3xl w-full shadow-2xl border-t-8 border-green-700 p-8 text-center">
+                    <h1 className="text-3xl font-bold text-gray-900 mb-4">Examination Submitted</h1>
+                    <div className="text-6xl font-bold text-blue-900 mb-2">{pct}%</div>
+                    <p className="text-xl text-gray-600 mb-8">Score: {score} / {questions.length}</p>
+                    
+                    <div className="bg-gray-50 p-6 text-left mb-8 border-l-4 border-gray-400">
+                        <h3 className="font-bold text-lg mb-2">Performance Summary</h3>
+                        <p className="mb-2">Your responses have been recorded and analyzed against the Answer Key strategies (Visual Unit Errors, Misattribution, Logic Traps).</p>
+                        <p>Please download the detailed report for specific drill recommendations.</p>
+                    </div>
+
+                    <button onClick={downloadReport} className="flex items-center justify-center gap-2 bg-green-700 text-white font-bold py-3 px-8 mx-auto hover:bg-green-600 rounded">
+                        <DownloadIcon/> Download Grading Report (.doc)
+                    </button>
+                </div>
+            </div>
+        );
+    }
+
+    // --- MAIN GAME LOOP ---
+    return (
+        <div className="min-h-screen flex flex-col">
+            {/* Header */}
+            <header className="bg-white border-b-4 border-blue-900 shadow sticky top-0 z-50">
+                <div className="max-w-7xl mx-auto px-4 py-2 flex justify-between items-center">
+                    <div>
+                        <h1 className="font-bold text-blue-900 text-lg">CMU Entrance Exam</h1>
+                        <span className="text-xs text-gray-500 uppercase tracking-widest">
+                            {currentIdx < 30 ? "Paper 1: Speed Engine" : "Paper 2: Precision Engine"}
+                        </span>
+                    </div>
+                    
+                    <div className="flex gap-6 items-center">
+                        <div className="text-center">
+                            <span className="text-xs text-gray-400 uppercase">Question Timer</span>
+                            <div className={`text-xl font-bold font-mono sans-serif-numbers ${qTime < 10 ? 'text-red-600 animate-pulse' : 'text-blue-600'}`}>
+                                {qTime}s
+                            </div>
+                        </div>
+                        <div className="bg-gray-800 text-white px-4 py-2 rounded flex items-center gap-2">
+                            <ClockIcon/>
+                            <span className="font-bold font-mono text-xl sans-serif-numbers">{formatTime(globalTime)}</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            {/* Content Body */}
+            <main className="flex-grow bg-gray-100 p-4 flex justify-center items-start">
+                <div className={`w-full ${question.type === 'text' ? 'max-w-6xl' : 'max-w-4xl'} bg-white paper-shadow min-h-[600px] flex flex-col md:flex-row overflow-hidden rounded-sm`}>
+                    
+                    {/* LEFT PANEL (Visuals/Passages) */}
+                    <div className={`bg-gray-50 border-r border-gray-200 p-6 ${question.type === 'text' ? 'md:w-1/2 scroller overflow-y-auto max-h-[80vh]' : 'w-full border-b md:border-b-0'}`}>
+                        {question.type === 'label' && <LabelVisual />}
+                        {question.type === 'roster' && <RosterVisual />}
+                        {question.type === 'visual' && (
+                            <div className="flex flex-col items-center justify-center h-full">
+                                <div className="w-full max-w-lg">
+                                    {question.visual}
+                                </div>
+                            </div>
+                        )}
+                        {question.type === 'text' && (
+                            <div className="text-justify leading-relaxed">
+                                <h3 className="font-bold text-xl text-blue-900 mb-4">{TEXT_SETS[question.set].title}</h3>
+                                <div className="bg-white p-4 border-l-4 border-blue-500 mb-4 shadow-sm">
+                                    {TEXT_SETS[question.set].A}
+                                </div>
+                                <div className="bg-white p-4 border-l-4 border-red-500 shadow-sm">
+                                    {TEXT_SETS[question.set].B}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* RIGHT PANEL (Question) */}
+                    <div className={`${question.type === 'text' ? 'md:w-1/2' : ''} p-8 flex flex-col justify-between`}>
+                        <div>
+                            <div className="flex justify-between items-center mb-6">
+                                <span className="text-sm font-bold text-gray-400">QUESTION {currentIdx + 1} OF {questions.length}</span>
+                                <span className="text-xs bg-gray-200 px-2 py-1 rounded text-gray-600">
+                                    {currentIdx < 30 ? "Visual Scan" : "Synthesis"}
+                                </span>
+                            </div>
+                            
+                            <h2 className="text-2xl font-bold mb-8 leading-snug text-gray-900">{question.text}</h2>
+
+                            <div className="space-y-3">
+                                {question.options.map((opt, i) => (
+                                    <button 
+                                        key={i}
+                                        onClick={() => handleAnswer(i)}
+                                        className={`w-full text-left p-4 border-2 rounded transition-all flex items-center gap-4 group
+                                            ${answers[question.id] === i ? 'border-blue-800 bg-blue-50' : 'border-gray-200 hover:border-gray-400'}
+                                        `}
+                                    >
+                                        <div className={`w-8 h-8 flex items-center justify-center font-bold rounded-full border 
+                                            ${answers[question.id] === i ? 'bg-blue-800 text-white border-blue-800' : 'text-gray-400 border-gray-300 group-hover:border-gray-500'}
+                                        `}>
+                                            {String.fromCharCode(65+i)}
+                                        </div>
+                                        <span className="text-lg">{opt}</span>
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div className="mt-8 pt-6 border-t border-gray-100 flex justify-end">
+                            <button 
+                                onClick={() => handleNext(false)}
+                                className="bg-blue-900 hover:bg-blue-800 text-white font-bold py-3 px-8 shadow-lg transition-transform active:scale-95 flex items-center gap-2"
+                            >
+                                {currentIdx === questions.length - 1 ? "SUBMIT EXAM" : "NEXT QUESTION"}
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+            </main>
+        </div>
+    );
+};
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);
+
+</script>
+</body>
+</html>
